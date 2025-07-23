@@ -24,3 +24,6 @@ Te pedirá correo para el usuario administrador.
 Y una contraseña segura.
 Correo:hernanh@salgado-law.com
 pass: AdminSalgadoBd3027@+
+
+
+
