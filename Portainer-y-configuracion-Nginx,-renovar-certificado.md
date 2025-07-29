@@ -128,3 +128,58 @@ Dale permisos:
 chmod +x setup_nginx_https_portainer.sh
 Ejecútalo:
 ./setup_nginx_https_portainer.sh
+
+-------------------------------------------------
+Renovar automáticamente el certificado Let's Encrypt de Portainer usando cron y certbot en Docker.
+
+📦 1. Script de renovación: renew_cert.sh
+Crea el script en tu VPS:
+
+nano /root/renew_cert.sh
+Pega lo siguiente:
+
+#!/bin/bash
+
+# CONFIG
+DOMAIN="portainer.$(curl -s ifconfig.me).nip.io"
+CERTS_PATH="/root/nginx/certs"
+WEBROOT_PATH="/var/www/certbot"
+
+echo "🔄 Iniciando renovación SSL para $DOMAIN"
+
+# Ejecutar renovación
+docker run --rm \
+  -v "$CERTS_PATH:/etc/letsencrypt" \
+  -v "$WEBROOT_PATH:/var/www/certbot" \
+  certbot/certbot renew --webroot -w /var/www/certbot --quiet
+
+# Verificar si se renovó (renueva si expira en 30 días o menos)
+if [ $? -eq 0 ]; then
+  echo "✅ Renovación completada. Reiniciando Nginx..."
+  docker restart nginx_proxy
+else
+  echo "⚠️ Error durante renovación. Revisa los logs."
+fi
+Dale permisos de ejecución:
+
+chmod +x /root/renew_cert.sh
+📅 2. Agregar tarea al cron
+Edita el crontab del root:
+
+crontab -e
+Agrega esta línea al final para que se ejecute automáticamente todos los días a las 3:00 AM:
+
+0 3 * * * /root/renew_cert.sh >> /var/log/renew_cert.log 2>&1
+Esto:
+
+Ejecuta la renovación diariamente a las 3:00 AM.
+Guarda logs en /var/log/renew_cert.log.
+✅ Verificación manual
+Si deseas probar la renovación manualmente sin esperar:
+
+/root/renew_cert.sh
+
+
+
+
+
